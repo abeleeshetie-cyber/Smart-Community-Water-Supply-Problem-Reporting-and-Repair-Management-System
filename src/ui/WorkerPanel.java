@@ -70,8 +70,10 @@ public class WorkerPanel extends JPanel implements Refreshable {
         if (row < 0 || row >= jobs.size()) {
             UiUtil.info(this, "Please select a job in the table first.");
             return null;
-      }
+        }
         return jobs.get(row);
+    }
+
     private void startRepair() {
         ProblemReport job = selectedJob();
         if (job == null) {
