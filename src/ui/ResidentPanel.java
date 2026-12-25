@@ -19,39 +19,52 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
+
 public class ResidentPanel extends JPanel implements Refreshable {
     private final AppContext ctx;
     private final Resident resident;
+
     private final JTextField locationField = new JTextField(16);
     private final JComboBox<ProblemType> typeBox = new JComboBox<>(ProblemType.values());
-    private final JSpinner severitySpinner = new JSpinner(new SpinnerNumberModel(3, 1, 5, 1));
+    private final JComboBox<String> severityBox = new JComboBox<>(UiUtil.SEVERITY_CHOICES);
     private final JSpinner householdsSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 10000, 1));
+
     private final DefaultTableModel tableModel = UiUtil.readOnlyModel(
             "ID", "Location", "Type", "Severity", "Homes", "Reported", "Status", "Worker");
     private final JTable table = new JTable(tableModel);
     private final JTextArea detailsArea = new JTextArea(7, 40);
     private List<ProblemReport> shown = new ArrayList<>();
+
     public ResidentPanel(AppContext ctx, Resident resident) {
         this.ctx = ctx;
         this.resident = resident;
+
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        // report form
-        JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+
+        // report form (two rows)
+        JPanel form = new JPanel(new GridLayout(2, 1));
         form.setBorder(BorderFactory.createTitledBorder("Report a water problem"));
-        form.add(new JLabel("Location:"));
-        form.add(locationField);
-        form.add(new JLabel("Problem:"));
-        form.add(typeBox);
-        form.add(new JLabel("Severity (1-5):"));
-        form.add(severitySpinner);
-        form.add(new JLabel("Homes affected:"));
-        form.add(householdsSpinner);
+        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        row1.add(new JLabel("Location:"));
+        row1.add(locationField);
+        row1.add(new JLabel("Problem:"));
+        row1.add(typeBox);
+        row1.add(new JLabel("Homes affected:"));
+        row1.add(householdsSpinner);
+        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        row2.add(new JLabel("How serious? (5 = most serious):"));
+        severityBox.setSelectedIndex(2);                 // start with "3 - Moderate"
+        row2.add(severityBox);
         JButton submit = new JButton("Submit report");
-        form.add(submit);
+        row2.add(submit);
+        form.add(row1);
+        form.add(row2);
         add(form, BorderLayout.NORTH);
+
         // my reports
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JPanel center = new JPanel(new BorderLayout());
@@ -60,12 +73,14 @@ public class ResidentPanel extends JPanel implements Refreshable {
         JButton refreshButton = new JButton("Refresh");
         center.add(refreshButton, BorderLayout.SOUTH);
         add(center, BorderLayout.CENTER);
+
         // repair details of the selected report
         detailsArea.setEditable(false);
         JPanel south = new JPanel(new BorderLayout());
         south.setBorder(BorderFactory.createTitledBorder("Repair details (select a report)"));
         south.add(new JScrollPane(detailsArea), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
+
         submit.addActionListener(e -> submitReport());
         refreshButton.addActionListener(e -> refresh());
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -75,11 +90,13 @@ public class ResidentPanel extends JPanel implements Refreshable {
         });
         refresh();
     }
+
     private void submitReport() {
         String location = locationField.getText();
         ProblemType type = (ProblemType) typeBox.getSelectedItem();
-        int severity = (Integer) severitySpinner.getValue();
+        int severity = severityBox.getSelectedIndex() + 1;      // 1 to 5
         int homes = (Integer) householdsSpinner.getValue();
+
         try {
             ProblemReport report;
             try {
@@ -104,6 +121,7 @@ public class ResidentPanel extends JPanel implements Refreshable {
             UiUtil.error(this, ex.getMessage());
         }
     }
+
     private void showDetails() {
         int row = table.getSelectedRow();
         if (row < 0 || row >= shown.size()) {
@@ -113,6 +131,7 @@ public class ResidentPanel extends JPanel implements Refreshable {
         detailsArea.setText(UiUtil.describe(shown.get(row)));
         detailsArea.setCaretPosition(0);
     }
+
     @Override
     public void refresh() {
         int selectedId = -1;
@@ -125,7 +144,8 @@ public class ResidentPanel extends JPanel implements Refreshable {
         for (ProblemReport r : shown) {
             String worker = r.getAssignment() == null ? "-" : r.getAssignment().getWorkerId();
             tableModel.addRow(new Object[]{r.getReportId(), r.getLocation(), r.getType(),
-                    r.getSeverity(), r.getAffectedHouseholds(), UiUtil.format(r.getReportedAt()),
+                    UiUtil.severityName(r.getSeverity()), r.getAffectedHouseholds(),
+                    UiUtil.format(r.getReportedAt()),
                     r.getStatus(), worker});
         }
         detailsArea.setText("");
