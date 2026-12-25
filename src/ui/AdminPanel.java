@@ -105,7 +105,7 @@ public class AdminPanel extends JPanel implements Refreshable {
             String worker = r.getAssignment() == null ? "-" : r.getAssignment().getWorkerId();
             String urgency = r.isOpen() ? calculator.urgencyLabel(r.getPriorityScore()) : "-";
             tableModel.addRow(new Object[]{rank++, r.getReportId(), r.getLocation(), r.getType(),
-                    r.getSeverity(), r.getAffectedHouseholds(), r.getDaysOpen(),
+                    UiUtil.severityName(r.getSeverity()), r.getAffectedHouseholds(), r.getDaysOpen(),
                     String.format("%.1f", r.getPriorityScore()), urgency, r.getStatus(), worker});
         }
         for (int i = 0; i < shown.size(); i++) {                // select the same report again
