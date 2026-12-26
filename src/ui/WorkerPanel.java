@@ -124,7 +124,7 @@ public class WorkerPanel extends JPanel implements Refreshable {
             detailsArea.setText("");
             return;
         }
-        detailsArea.setText(UiUtil.describe(jobs.get(row)));
+        detailsArea.setText(UiUtil.describeForStaff(jobs.get(row), ctx));
         detailsArea.setCaretPosition(0);
     }
     @Override
@@ -141,7 +141,8 @@ public class WorkerPanel extends JPanel implements Refreshable {
         tableModel.setRowCount(0);
         for (ProblemReport r : jobs) {
             tableModel.addRow(new Object[]{r.getReportId(), r.getLocation(), r.getType(),
-                    r.getSeverity(), r.getStatus(), UiUtil.format(r.getAssignment().getAssignedAt())});
+                    UiUtil.severityName(r.getSeverity()), r.getStatus(),
+                    UiUtil.format(r.getAssignment().getAssignedAt())});;
         }
         detailsArea.setText("");
         for (int i = 0; i < jobs.size(); i++) {                  // select the same job again
