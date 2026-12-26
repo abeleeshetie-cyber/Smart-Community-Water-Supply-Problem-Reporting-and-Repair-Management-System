@@ -1,8 +1,12 @@
 package ui;
+
 import model.MaintenanceRecord;
 import model.ProblemReport;
 import model.RepairAssignment;
+import model.Resident;
 import model.User;
+import service.AppContext;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
@@ -64,6 +68,7 @@ public final class UiUtil {
         return JOptionPane.showConfirmDialog(parent, message, "Please confirm",
                 JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
+
     // shows a longer text in a scrollable box
     public static void showText(Component parent, String title, String text) {
         JTextArea area = new JTextArea(text, 12, 44);
@@ -74,6 +79,7 @@ public final class UiUtil {
         scroll.setPreferredSize(new Dimension(480, 240));
         JOptionPane.showMessageDialog(parent, scroll, title, JOptionPane.PLAIN_MESSAGE);
     }
+
     // asks for the old and the new password; returns true if the password was changed
     public static boolean changePassword(Component parent, User user) {
         JPasswordField oldField = new JPasswordField();
@@ -104,8 +110,9 @@ public final class UiUtil {
         info(parent, "Your password was changed.");
         return true;
     }
-    // text about one report: its data, its worker and its maintenance notes
-    public static String describe(ProblemReport r) {
+
+    // first part of a report text: the data of the report
+    private static String reportLines(ProblemReport r) {
         StringBuilder sb = new StringBuilder();
         sb.append("Report #").append(r.getReportId()).append("\n");
         sb.append("Location: ").append(r.getLocation()).append("\n");
@@ -114,6 +121,12 @@ public final class UiUtil {
           .append("   Homes affected: ").append(r.getAffectedHouseholds()).append("\n");
         sb.append("Reported: ").append(format(r.getReportedAt())).append("\n");
         sb.append("Status: ").append(r.getStatus()).append("\n");
+        return sb.toString();
+    }
+
+    // last part of a report text: the worker and the maintenance notes
+    private static String workLines(ProblemReport r) {
+        StringBuilder sb = new StringBuilder();
         RepairAssignment a = r.getAssignment();
         if (a == null) {
             sb.append("\nNo worker assigned yet.");
@@ -126,5 +139,31 @@ public final class UiUtil {
             }
         }
         return sb.toString();
+    }
+
+    // text about one report: its data, its worker and its maintenance notes
+    // (used by residents: it does NOT show anybody's contact details)
+    public static String describe(ProblemReport r) {
+        return reportLines(r) + workLines(r);
+    }
+
+    // the same text, plus who reported the problem and how to reach them.
+    // Only for staff: the administrator, and the worker who has the job.
+    public static String describeForStaff(ProblemReport r, AppContext ctx) {
+        StringBuilder contact = new StringBuilder("\nReported by: ");
+        User reporter = ctx.getUserManager().findById(r.getResidentId());
+        if (reporter instanceof Resident) {
+            Resident resident = (Resident) reporter;
+            contact.append(resident.getName()).append(" (").append(resident.getId()).append(")\n");
+            contact.append("Phone: ").append(orDash(resident.getPhoneNumber())).append("\n");
+            contact.append("Area: ").append(orDash(resident.getAddress())).append("\n");
+        } else {
+            contact.append("unknown (").append(r.getResidentId()).append(")\n");
+        }
+        return reportLines(r) + contact + workLines(r);
+    }
+
+    private static String orDash(String text) {
+        return text == null || text.isEmpty() ? "-" : text;
     }
 }
