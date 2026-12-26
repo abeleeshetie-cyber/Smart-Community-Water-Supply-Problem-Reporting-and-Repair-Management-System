@@ -87,7 +87,8 @@ public class AdminPanel extends JPanel implements Refreshable {
     private void showDetails() {
         ProblemReport report = selectedReport();
         if (report != null) {
-            UiUtil.showText(this, "Report #" + report.getReportId(), UiUtil.describe(report));
+            UiUtil.showText(this, "Report #" + report.getReportId(),
+                    UiUtil.describeForStaff(report, ctx));
         }
     }
     @Override
