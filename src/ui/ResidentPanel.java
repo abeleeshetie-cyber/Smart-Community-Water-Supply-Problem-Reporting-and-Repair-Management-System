@@ -103,15 +103,12 @@ public class ResidentPanel extends JPanel implements Refreshable {
                 report = ctx.getReportService().submitReport(
                         resident.getId(), location, type, severity, homes);
             } catch (DuplicateReportException ex) {
+                // the same place and problem is already reported and still open: do not save it again
                 ProblemReport old = ex.getExisting();
-                boolean again = UiUtil.confirm(this, "A similar report already exists (#"
-                        + old.getReportId() + ", status " + old.getStatus()
-                        + ").\nDo you still want to submit yours?");
-                if (!again) {
-                    return;
-                }
-                report = ctx.getReportService().submitReport(
-                        resident.getId(), location, type, severity, homes, true);
+                UiUtil.info(this, "This problem is already reported (#" + old.getReportId()
+                        + ", status " + old.getStatus() + ").\n"
+                        + "You do not need to report it again. The water office can already see it.");
+                return;
             }
             ctx.save();
             locationField.setText("");
